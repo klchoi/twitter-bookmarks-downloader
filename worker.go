@@ -202,7 +202,7 @@ func processMediaDownload(media *MediaModel) error {
 // 规则 1, 2, 3, 4: 严格遵循原版文件名规则
 func buildFilename(tweet *TweetModel, index int, total int, url *url.URL) string {
 	fileExt := strings.ToLower(path.Ext(url.Path))
-	filenameBase := fmt.Sprintf("twitter-@%s-%s-%s",
+	filenameBase := fmt.Sprintf("@%s-%s-%s",
 		tweet.ScreenName,
 		tweet.CreatedAt.In(time.Local).Format("20060102-150405"),
 		tweet.ID,
@@ -221,6 +221,9 @@ func downloadFile(urlStr string, outputPath string, modTime time.Time) error {
 		}
 	}
 
+	// One-time migration from the old "twitter-@user-…" names: adopt the
+	// existing file instead of downloading it again under the new name.
+	migrateLegacyFilename(outputPath)
 	// 像原版一样校验文件大小
 	if fileInfo, err := os.Stat(outputPath); err == nil {
 		resp, err := http.Head(urlStr)
@@ -307,4 +310,52 @@ var http1Client = &http.Client{
 	Transport: &http.Transport{
 		TLSNextProto: map[string]func(string, *tls.Conn) http.RoundTripper{},
 	},
+}
+
+
+// migrateLegacyFilename adopts an old "twitter-…" file under its new name.
+func migrateLegacyFilename(outputPath string) {
+	if _, err := os.Stat(outputPath); !os.IsNotExist(err) {
+		return
+	}
+	oldPath := path.Join(path.Dir(outputPath), "twitter-"+path.Base(outputPath))
+	if _, err := os.Stat(oldPath); err != nil {
+		return
+	}
+	if err := os.Rename(oldPath, outputPath); err != nil {
+		PrintWarningF("failed to adopt legacy filename %s: %v", oldPath, err)
+		return
+	}
+	PrintInfoF("  Renamed: %s -> %s", oldPath, outputPath)
+}
+
+// MigrateLegacyFilenames renames every downloaded "twitter-…" file to its
+// new "@user-…" name in one startup pass. Already-downloaded rows never
+// re-enter the download path, so the lazy per-file adoption above would
+// otherwise leave them under the old name forever.
+func MigrateLegacyFilenames() {
+	entries, err := os.ReadDir(config.MediaDir)
+	if err != nil {
+		return
+	}
+	migrated := 0
+	for _, e := range entries {
+		name := e.Name()
+		if e.IsDir() || !strings.HasPrefix(name, "twitter-") {
+			continue
+		}
+		oldPath := path.Join(config.MediaDir, name)
+		newPath := path.Join(config.MediaDir, strings.TrimPrefix(name, "twitter-"))
+		if _, err := os.Stat(newPath); err == nil {
+			continue
+		}
+		if err := os.Rename(oldPath, newPath); err != nil {
+			PrintWarningF("failed to rename %s: %v", name, err)
+			continue
+		}
+		migrated++
+	}
+	if migrated > 0 {
+		PrintInfoF("[Migrate] renamed %d legacy twitter-* files", migrated)
+	}
 }

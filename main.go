@@ -30,6 +30,8 @@ func main() {
 	LogVideoEmbedReport()
 	// One-time self-heal for the card-video suffix bug's garbage rows.
 	HealGarbageMedia()
+	// One-time rename of legacy twitter-* filenames to @user-* names.
+	MigrateLegacyFilenames()
 	// Failed-download inventory (visible via `fune logs`).
 	LogFailedMedia()
 

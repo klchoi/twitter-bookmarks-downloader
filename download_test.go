@@ -36,17 +36,17 @@ func TestBuildFilename(t *testing.T) {
 	// Test Case 1: Single Image
 	url1, _ := url.Parse("https://pbs.twimg.com/media/test.jpg")
 	filename1 := buildFilename(tweet, 0, 1, url1)
-	expected1 := fmt.Sprintf("twitter-@nekoplanetOuO-%s-1895276249498689869.jpg", expectedTimeStr)
+	expected1 := fmt.Sprintf("@nekoplanetOuO-%s-1895276249498689869.jpg", expectedTimeStr)
 	assert.Equal(t, expected1, filename1)
 
 	// Test Case 2: Multiple Images (Index 0)
 	filename2 := buildFilename(tweet, 0, 4, url1)
-	expected2 := fmt.Sprintf("twitter-@nekoplanetOuO-%s-1895276249498689869-0.jpg", expectedTimeStr)
+	expected2 := fmt.Sprintf("@nekoplanetOuO-%s-1895276249498689869-0.jpg", expectedTimeStr)
 	assert.Equal(t, expected2, filename2)
 
 	// Test Case 3: Multiple Images (Index 3)
 	filename3 := buildFilename(tweet, 3, 4, url1)
-	expected3 := fmt.Sprintf("twitter-@nekoplanetOuO-%s-1895276249498689869-3.jpg", expectedTimeStr)
+	expected3 := fmt.Sprintf("@nekoplanetOuO-%s-1895276249498689869-3.jpg", expectedTimeStr)
 	assert.Equal(t, expected3, filename3)
 }
 
@@ -63,6 +63,6 @@ func TestBuildFilenameVideo(t *testing.T) {
 	// Test Case: Video
 	urlVid, _ := url.Parse("https://video.twimg.com/ext_tw_video/123/pu/vid/720x1280/test.mp4")
 	filename := buildFilename(tweet, 0, 1, urlVid)
-	expected := fmt.Sprintf("twitter-@YamoakaMei-%s-1911758791701332134.mp4", expectedTimeStr)
+	expected := fmt.Sprintf("@YamoakaMei-%s-1911758791701332134.mp4", expectedTimeStr)
 	assert.Equal(t, expected, filename)
 }
