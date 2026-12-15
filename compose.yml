@@ -1,0 +1,18 @@
+# tbd (twitter-bookmarks-downloader) on Fune, owned by The Deep. The
+# userscript posts to this server's /api/sync-raw endpoint (no login).
+# Deploy: `fune deploy` in this folder; logs: `fune logs`.
+name: tbd
+services:
+  tbd:
+    build: .
+    expose: ["41008"]
+    # nobody:users, like share choi: SMB user choi must be able to delete the media.
+    user: "99:100"
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Singapore
+    volumes:
+      - data:/data # bookmarks.db, logs
+      - /mnt/user/choi/x:/data/media # media, share choi (needs the owner's approval)
+volumes:
+  data: {}

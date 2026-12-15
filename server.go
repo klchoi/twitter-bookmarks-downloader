@@ -16,6 +16,12 @@ type SyncResponse struct {
 
 func StartServer(addr string) error {
 	http.HandleFunc("/api/sync-raw", handleSyncRaw)
+	http.HandleFunc("/api/report-embeds", handleReportEmbeds)
+	http.HandleFunc("/api/sync-source", handleSyncSource)
+	http.HandleFunc("/api/attach-url", handleAttachURL)
+	http.HandleFunc("/api/retry-media", handleRetryMedia)
+	http.HandleFunc("/api/debug-tweet", handleDebugTweet)
+	http.HandleFunc("/api/repoint-media", handleRepointMedia)
 
 	PrintInfoF("Server starting on %s...", addr)
 	return http.ListenAndServe(addr, nil)

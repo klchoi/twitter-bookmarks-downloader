@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/tls"
 	"fmt"
 	"io"
 	"net/http"
@@ -241,7 +242,16 @@ func downloadFile(urlStr string, outputPath string, modTime time.Time) error {
 		}
 	}
 
-	resp, err := http.Get(urlStr)
+	if err := fetchToFile(http.DefaultClient, urlStr, outputPath, modTime); err != nil {
+		PrintWarningF("default download failed (%v), retrying with HTTP/1.1", err)
+		return fetchToFile(http1Client, urlStr, outputPath, modTime)
+	}
+	return nil
+}
+
+// fetchToFile GETs url with client and saves the complete body.
+func fetchToFile(client *http.Client, urlStr string, outputPath string, modTime time.Time) error {
+	resp, err := client.Get(urlStr)
 	if err != nil {
 		return eris.Wrap(err, "failed to download file from URL")
 	}
@@ -288,4 +298,13 @@ func downloadFile(urlStr string, outputPath string, modTime time.Time) error {
 
 	PrintInfoF("  Downloaded: %s", outputPath)
 	return nil
+}
+
+// http1Client forces HTTP/1.1: video.twimg.com intermittently resets Go's
+// HTTP/2 streams mid-body (PROTOCOL_ERROR) on large files; the same bytes
+// over HTTP/1.1 usually sail through. Only used as a fallback.
+var http1Client = &http.Client{
+	Transport: &http.Transport{
+		TLSNextProto: map[string]func(string, *tls.Conn) http.RoundTripper{},
+	},
 }

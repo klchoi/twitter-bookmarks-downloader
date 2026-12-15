@@ -25,6 +25,14 @@ func main() {
 	}
 	PrintInfo("Database initialized successfully")
 
+	// Read-only diagnostic: list bookmarks embedding another post's video
+	// with no media row (visible via `fune logs`). Cheap single query.
+	LogVideoEmbedReport()
+	// One-time self-heal for the card-video suffix bug's garbage rows.
+	HealGarbageMedia()
+	// Failed-download inventory (visible via `fune logs`).
+	LogFailedMedia()
+
 	// Special Mode: Reparse all media tweets
 	if *reparseMedia {
 		ReparseMediaTweets()
